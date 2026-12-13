@@ -1,0 +1,1 @@
+        print(f"Name:{self._name},attack:{self._attack},defence:{self._defence},x={self._x},y={self._y},max_hp={self._max_hp},hp={self._hp},score:{self._score},inventory:{self._inventory},equipped_weapon:{self._equipped_weapon}")
