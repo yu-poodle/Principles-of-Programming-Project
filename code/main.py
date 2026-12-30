@@ -47,35 +47,28 @@ class Game:
         pygame.quit()
             
     def setup(self):
-        
         tmx_map = load_pygame('data/maps/ocean_map.tmx')
-        
-        #ground & decor
-        for layer_name in ('ground', 'decor'):
-            layer = tmx_map.get_layer_by_name(layer_name)
-            for x, y, surf in layer.tiles():
-                if surf:
-                    Sprite(
-                        (x * tmx_map.tilewidth, y * tmx_map.tileheight),
-                        surf,
-                        self.all_sprites,
-                    )
-        
-        # obstacle layer
-        obstacles_layer = tmx_map.get_layer_by_name('obstacles')
-        for x, y, surf in obstacles_layer.tiles():
-            if surf:
-             CollisionSprite(
-                 (x * tmx_map.tilewidth, y * tmx_map.tileheight),
-                 surf,
-                 (self.all_sprites, self.collision_sprites),
-             )
+        tw, th = tmx_map.tilewidth, tmx_map.tileheight
 
-        # object layer
-        objects_layer = tmx_map.get_layer_by_name('objects')
-        for obj in objects_layer:
+        # ground: baked into one surface so the game stays fast
+        ground = pygame.Surface((tmx_map.width * tw, tmx_map.height * th)).convert()
+        for x, y, surf in tmx_map.get_layer_by_name('Ground').tiles():
+            ground.blit(surf, (x * tw, y * th))
+        self.all_sprites.ground = ground
+
+        # objects: what you see
+        for obj in tmx_map.get_layer_by_name('Objects'):
+            flat = obj.name in ('shell', 'star', 'bubbles')
+            Sprite((obj.x, obj.y), obj.image, self.all_sprites, flat)
+
+        # collisions: invisible hitboxes
+        for obj in tmx_map.get_layer_by_name('Collisions'):
+            CollisionSprite((obj.x, obj.y, obj.width, obj.height), self.collision_sprites)
+
+        # entities
+        for obj in tmx_map.get_layer_by_name('Entity'):
             if obj.name == 'player_spawn':
-             self.player = Player((obj.x, obj.y), self.all_sprites, self.collision_sprites)
+                self.player = Player((obj.x, obj.y), self.all_sprites, self.collision_sprites)
                     
   
                     

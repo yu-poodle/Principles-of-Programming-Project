@@ -111,3 +111,22 @@ Game_Project on  main [✘!?⇡] via 🐍 v3.14.4 (venv)
 ❯ python -u "/home/akarui/coding/python/Game_Project/code/main.py"
 pygame-ce 2.5.9 (SDL 2.32.10, Python 3.14.4)
 <TiledMap: "data/maps/ocean_map.tmx">
+
+
+❯ python -u "/home/akarui/coding/python/Game_Project/code/main.py"
+pygame-ce 2.5.9 (SDL 2.32.10, Python 3.14.4)
+Traceback (most recent call last):
+  File "/home/akarui/coding/python/Game_Project/code/main.py", line 78, in <module>
+    game.run()
+    ~~~~~~~~^^
+  File "/home/akarui/coding/python/Game_Project/code/main.py", line 40, in run
+    self.player.update(dt)
+    ~~~~~~~~~~~~~~~~~~^^^^
+  File "/home/akarui/coding/python/Game_Project/code/player.py", line 62, in update
+    self.animate(dt)
+    ~~~~~~~~~~~~^^^^
+  File "/home/akarui/coding/python/Game_Project/code/player.py", line 57, in animate
+    self.image = self.frames[self.state][int(self.frame_index) % len(self.frames[self.state])]
+                 ^^^^^^^^^^^
+issue 9:
+movement related issue 
