@@ -15,5 +15,5 @@ class AllSprites(pygame.sprite.Group):
         self.display_surface.blit(self.ground, self.offset)
 
         # then everything else, from top of the map to bottom
-        for sprite in sorted(self, key=lambda sprite: sprite.rect.bottom):
+        for sprite in sorted(self, key=lambda s: getattr(s, 'y_sort', s.rect.bottom)):
             self.display_surface.blit(sprite.image, sprite.rect.topleft + self.offset)
