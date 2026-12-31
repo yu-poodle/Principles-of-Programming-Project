@@ -13,3 +13,23 @@ class CollisionSprite(pygame.sprite.Sprite):
         super().__init__(groups)
         self.rect = pygame.Rect(rect)
         self.hitbox = self.rect
+        
+class Bullet(pygame.sprite.Sprite):
+    def __init__(self, pos, direction, groups):
+        super().__init__(groups)
+        # draw a small white circle as the bullet
+        picture = pygame.image.load(join('images', 'Shooting', 'Bullet.png')).convert_alpha()
+        self.image = pygame.transform.scale_by(picture, 0.1)
+        self.rect = self.image.get_frect(center=pos)
+
+        self.direction = direction
+        self.speed = 600      # pixels per second
+        self.lifetime = 1     # seconds
+
+    def update(self, dt):
+        self.rect.center += self.direction * self.speed * dt
+        self.lifetime -= dt
+        if self.lifetime <= 0:
+            self.kill()       # remove the bullet
+        
+     
