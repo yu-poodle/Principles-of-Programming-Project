@@ -126,7 +126,7 @@ class MantisShrimp(Enemy):
 
 class Starfish(Enemy):
     def __init__(self, pos, groups, player):
-        super().__init__(pos, groups, player, 'images/Enemies/starfish.png', speed=180, hp=40)
+        super().__init__(pos, groups, player, 'images/Enemies/starfish.png', speed=400, hp=40)
         self.direction = pygame.Vector2(choice([-1, 1]), choice([-1, 1])).normalize()
 
     def move(self, dt):

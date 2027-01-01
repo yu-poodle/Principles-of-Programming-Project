@@ -12,7 +12,7 @@ class Player(pygame.sprite.Sprite):
         
         #movement
         self.direction = pygame.Vector2()
-        self.speed = 300
+        self.speed = 200
         self.collision_sprites = collision_sprites
 
         #hp

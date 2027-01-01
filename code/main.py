@@ -3,6 +3,7 @@ from player import Player
 from sprites import *
 from groups import AllSprites
 from menu import Menu
+from death_screen import DeathScreen
 from enemies import SeaLice, SeaSnail, MantisShrimp, Starfish
 
 from pytmx.util_pygame import load_pygame
@@ -37,6 +38,10 @@ class Game:
         self.enemy_types = [SeaLice, SeaSnail, MantisShrimp, Starfish]
         self.font = pygame.font.Font(None, 40)
         self.last_hit_time = 0
+
+        # pause
+        self.paused = False
+        self.pause_rect = pygame.Rect(window_width - 120, 16, 100, 38)
         
         self.setup()
         
@@ -52,15 +57,21 @@ class Game:
             #event loop
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    self.running = False
+                    return 'quit'
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    self.shoot()
+                    if self.pause_rect.collidepoint(event.pos):
+                        self.paused = not self.paused
+                    elif not self.paused:
+                        self.shoot()
                     
             #update
-            self.all_sprites.update(dt)
-            self.shoot_timer()
-            self.spawn_enemies()
-            self.check_collisions()
+            if not self.paused:
+                self.all_sprites.update(dt)
+                self.shoot_timer()
+                self.spawn_enemies()
+                self.check_collisions()
+                if self.player.hp <= 0:
+                    return 'dead'
             
             
             #draw
@@ -68,9 +79,21 @@ class Game:
             self.all_sprites.draw(self.player.rect.center)
             self.draw_health_bar()
             self.draw_timer()
+            self.draw_pause_button()
             pygame.display.update()
         
-        pygame.quit()
+        return 'quit'
+
+    def draw_pause_button(self):
+        label_text = "RESUME" if self.paused else "PAUSE"
+        pygame.draw.rect(self.display_surface, (26, 77, 118), self.pause_rect, border_radius=8)
+        pygame.draw.rect(self.display_surface, 'white', self.pause_rect, width=2, border_radius=8)
+        label = pygame.font.Font(None, 28).render(label_text, True, 'white')
+        self.display_surface.blit(label, label.get_rect(center=self.pause_rect.center))
+
+        if self.paused:
+            paused_text = pygame.font.Font(None, 72).render("PAUSED", True, 'white')
+            self.display_surface.blit(paused_text, paused_text.get_rect(center=(window_width // 2, window_height // 2)))
 
     def spawn_enemies(self):
         now = pygame.time.get_ticks()
@@ -175,9 +198,30 @@ class Game:
                     
         
 if __name__ == '__main__':
-    game = Game()
-    menu = Menu(game.display_surface)
-    if menu.run() == 'play':
-        game.run()
-    else:
-        pygame.quit()
+    state = 'menu'
+    pygame.init()
+    display_surface = pygame.display.set_mode((window_width, window_height))
+    pygame.display.set_caption("Pistol Shrimp")
+
+    while state != 'quit':
+        if state == 'menu':
+            menu = Menu(display_surface)
+            state = menu.run()
+        elif state == 'play':
+            game = Game()
+            result = game.run()
+            if result == 'dead':
+                state = 'death'
+            else:
+                state = 'quit'
+        elif state == 'death':
+            death_screen = DeathScreen(display_surface)
+            choice_result = death_screen.run()
+            if choice_result == 'play_again':
+                state = 'play'
+            elif choice_result == 'home':
+                state = 'menu'
+            else:
+                state = 'quit'
+
+    pygame.quit()
