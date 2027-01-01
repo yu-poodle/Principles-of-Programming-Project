@@ -3,9 +3,10 @@ from player import Player
 from sprites import *
 from groups import AllSprites
 from menu import Menu
+from enemies import SeaLice, SeaSnail, MantisShrimp, Starfish
 
 from pytmx.util_pygame import load_pygame
-from random import randint
+from random import randint, choice
 
 class Game:
     
@@ -17,6 +18,7 @@ class Game:
         pygame.display.set_caption("Pistol Shrimp")
         self.clock = pygame.time.Clock()
         self.running = True
+        
         # shooting timer
         self.can_shoot = True
         self.shoot_time = 0        # when the last shot happened
@@ -25,12 +27,24 @@ class Game:
         #sprite group setup
         self.all_sprites = AllSprites()
         self.collision_sprites = pygame.sprite.Group()
+        self.bullet_sprites = pygame.sprite.Group()
+        self.enemy_sprites = pygame.sprite.Group()
+
+        # timer and spawning
+        self.start_time = 0
+        self.spawn_timer = 0
+        self.spawn_interval = 2000
+        self.enemy_types = [SeaLice, SeaSnail, MantisShrimp, Starfish]
+        self.font = pygame.font.Font(None, 40)
+        self.last_hit_time = 0
         
         self.setup()
         
         #sprites
 
     def run(self):
+        self.start_time = pygame.time.get_ticks()
+        self.spawn_timer = self.start_time
         while self.running:
             #dt
             dt = self.clock.tick(60) / 1000
@@ -45,14 +59,72 @@ class Game:
             #update
             self.all_sprites.update(dt)
             self.shoot_timer()
+            self.spawn_enemies()
+            self.check_collisions()
             
             
             #draw
             self.display_surface.fill('black')
             self.all_sprites.draw(self.player.rect.center)
+            self.draw_health_bar()
+            self.draw_timer()
             pygame.display.update()
         
         pygame.quit()
+
+    def spawn_enemies(self):
+        now = pygame.time.get_ticks()
+        elapsed = now - self.start_time
+
+        if now - self.spawn_timer >= self.spawn_interval:
+            self.spawn_timer = now
+            unlocked = min(1 + elapsed // (60 * 1000), len(self.enemy_types))
+            enemy_class = choice(self.enemy_types[:unlocked])
+
+            side = choice(['left', 'right', 'top', 'bottom'])
+            px, py = self.player.rect.center
+            if side == 'left':
+                pos = (px - window_width // 2 - 40, py + randint(-window_height // 2, window_height // 2))
+            elif side == 'right':
+                pos = (px + window_width // 2 + 40, py + randint(-window_height // 2, window_height // 2))
+            elif side == 'top':
+                pos = (px + randint(-window_width // 2, window_width // 2), py - window_height // 2 - 40)
+            else:
+                pos = (px + randint(-window_width // 2, window_width // 2), py + window_height // 2 + 40)
+
+            enemy_class(pos, (self.all_sprites, self.enemy_sprites), self.player)
+
+    def check_collisions(self):
+        for bullet in self.bullet_sprites:
+            for enemy in self.enemy_sprites:
+                if bullet.rect.colliderect(enemy.hitbox_rect):
+                    enemy.take_damage(bullet.damage)
+                    bullet.kill()
+                    break
+
+        now = pygame.time.get_ticks()
+        if now - self.last_hit_time >= 1000:
+            for enemy in self.enemy_sprites:
+                if self.player.hitbox_rect.colliderect(enemy.hitbox_rect):
+                    self.player.take_damage(10)
+                    self.last_hit_time = now
+                    break
+
+    def draw_timer(self):
+        elapsed_sec = (pygame.time.get_ticks() - self.start_time) // 1000
+        minutes = elapsed_sec // 60
+        seconds = elapsed_sec % 60
+        text = self.font.render(f"{minutes:02d}:{seconds:02d}", True, 'white')
+        rect = text.get_rect(center=(window_width // 2, 30))
+        self.display_surface.blit(text, rect)
+
+    #top left healthbar logic 
+    def draw_health_bar(self):
+        x, y, w, h = 20, 20, 200, 24
+        ratio = self.player.hp / self.player.max_hp
+        pygame.draw.rect(self.display_surface, (50, 50, 50), (x, y, w, h))
+        pygame.draw.rect(self.display_surface, (220, 60, 60), (x, y, int(w * ratio), h))
+        pygame.draw.rect(self.display_surface, 'white', (x, y, w, h), 2)
     
     def shoot_timer(self):
         if not self.can_shoot:
@@ -68,8 +140,12 @@ class Game:
         difference = pygame.Vector2(pygame.mouse.get_pos()) - claw_on_screen
 
         if self.can_shoot and difference.length() > 0:
+            if abs(difference.x) >= abs(difference.y):
+                self.player.state = 'right' if difference.x > 0 else 'left'
+            else:
+                self.player.state = 'down' if difference.y > 0 else 'up'
             start = self.player.rect.center + offset
-            Bullet(start, difference.normalize(), self.all_sprites)
+            Bullet(start, difference.normalize(), (self.all_sprites, self.bullet_sprites))
             self.can_shoot = False
             self.shoot_time = pygame.time.get_ticks()
             

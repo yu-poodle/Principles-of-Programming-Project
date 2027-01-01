@@ -25,6 +25,7 @@ class Bullet(pygame.sprite.Sprite):
         self.direction = direction
         self.speed = 600      # pixels per second
         self.lifetime = 1     # seconds
+        self.damage = 15
 
     def update(self, dt):
         self.rect.center += self.direction * self.speed * dt

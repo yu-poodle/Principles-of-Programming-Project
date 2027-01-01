@@ -16,8 +16,11 @@ class Enemy(pygame.sprite.Sprite):
         self.frame_index = 0
         self.image = self.frames[self.state][0]
         self.rect = self.image.get_frect(center=pos)
+        self.hitbox_rect = self.rect.inflate(-30, -30)
 
         self.direction = pygame.Vector2()
+        self.hit_timer = 0
+        self.hit_duration = 120
 
     def load_frames(self, image_path):
         sheet = pygame.image.load(image_path).convert_alpha()
@@ -47,6 +50,7 @@ class Enemy(pygame.sprite.Sprite):
 
     def take_damage(self, amount):
         self.hp -= amount
+        self.hit_timer = pygame.time.get_ticks()
         if self.hp <= 0:
             self.hp = 0
             self.kill()
@@ -66,8 +70,13 @@ class Enemy(pygame.sprite.Sprite):
             self.frame_index = 0
         self.image = self.frames[self.state][int(self.frame_index) % len(self.frames[self.state])]
 
+        if self.hit_timer > 0 and pygame.time.get_ticks() - self.hit_timer < self.hit_duration:
+            mask = pygame.mask.from_surface(self.image)
+            self.image = mask.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
+
     def update(self, dt):
         self.move(dt)
+        self.hitbox_rect.center = self.rect.center
         self.animate(dt)
 
 
@@ -102,7 +111,7 @@ class MantisShrimp(Enemy):
         now = pygame.time.get_ticks()
         if not self.is_dashing:
             self.direction = pygame.Vector2()
-            if now - self.timer >= 1500:
+            if now - self.timer >= 500:
                 diff = pygame.Vector2(self.player.rect.center) - pygame.Vector2(self.rect.center)
                 self.dash_dir = diff.normalize() if diff.length() > 0 else pygame.Vector2(1, 0)
                 self.is_dashing = True
@@ -123,16 +132,21 @@ class Starfish(Enemy):
     def move(self, dt):
         self.rect.center += self.direction * self.speed * dt
 
-        if self.rect.left <= 0:
-            self.rect.left = 0
+        left = self.player.rect.centerx - window_width // 2
+        right = self.player.rect.centerx + window_width // 2
+        top = self.player.rect.centery - window_height // 2
+        bottom = self.player.rect.centery + window_height // 2
+
+        if self.rect.left <= left:
+            self.rect.left = left
             self.direction.x *= -1
-        elif self.rect.right >= window_width:
-            self.rect.right = window_width
+        elif self.rect.right >= right:
+            self.rect.right = right
             self.direction.x *= -1
 
-        if self.rect.top <= 0:
-            self.rect.top = 0
+        if self.rect.top <= top:
+            self.rect.top = top
             self.direction.y *= -1
-        elif self.rect.bottom >= window_height:
-            self.rect.bottom = window_height
+        elif self.rect.bottom >= bottom:
+            self.rect.bottom = bottom
             self.direction.y *= -1

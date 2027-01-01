@@ -9,7 +9,8 @@ class Menu:
         self.clock = pygame.time.Clock()
 
         # Ocean theme colors (matching the map and pistol shrimp palette)
-        self.bg_color = (11, 37, 69)
+        self.bg_image = pygame.image.load('images/Menu/Menu.png').convert()
+        self.bg_image = pygame.transform.scale(self.bg_image, (window_width, window_height))
         self.title_color = (255, 112, 77)
         self.title_shadow = (74, 21, 27)
         self.button_color = (26, 77, 118)
@@ -50,7 +51,7 @@ class Menu:
                 bubble[1] = window_height + bubble[2]
 
     def draw(self, mouse_pos):
-        self.display_surface.fill(self.bg_color)
+        self.display_surface.blit(self.bg_image, (0, 0))
 
         # Bubbles
         for x, y, radius, _ in self.bubbles:
