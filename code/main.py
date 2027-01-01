@@ -5,6 +5,8 @@ from groups import AllSprites
 from menu import Menu
 from death_screen import DeathScreen
 from enemies import SeaLice, SeaSnail, MantisShrimp, Starfish
+from evolutions import check_and_merge_enemies
+from powerups import PowerUpScreen
 
 from pytmx.util_pygame import load_pygame
 from random import randint, choice
@@ -30,6 +32,7 @@ class Game:
         self.collision_sprites = pygame.sprite.Group()
         self.bullet_sprites = pygame.sprite.Group()
         self.enemy_sprites = pygame.sprite.Group()
+        self.exp_sprites = pygame.sprite.Group()
 
         # timer and spawning
         self.start_time = 0
@@ -69,7 +72,13 @@ class Game:
                 self.all_sprites.update(dt)
                 self.shoot_timer()
                 self.spawn_enemies()
+                check_and_merge_enemies(self.enemy_sprites, self.all_sprites, self.player)
                 self.check_collisions()
+                if self.player.pending_powerup:
+                    self.player.pending_powerup = False
+                    if PowerUpScreen(self.display_surface).run(self.player, self) == 'quit':
+                        return 'quit'
+                    self.last_hit_time = pygame.time.get_ticks()
                 if self.player.hp <= 0:
                     return 'dead'
             
@@ -78,6 +87,7 @@ class Game:
             self.display_surface.fill('black')
             self.all_sprites.draw(self.player.rect.center)
             self.draw_health_bar()
+            self.draw_exp_bar()
             self.draw_timer()
             self.draw_pause_button()
             pygame.display.update()
@@ -122,6 +132,8 @@ class Game:
             for enemy in self.enemy_sprites:
                 if bullet.rect.colliderect(enemy.hitbox_rect):
                     enemy.take_damage(bullet.damage)
+                    if enemy.hp <= 0:
+                        self.drop_exp_orb(enemy)
                     bullet.kill()
                     break
 
@@ -132,6 +144,27 @@ class Game:
                     self.player.take_damage(10)
                     self.last_hit_time = now
                     break
+
+    def drop_exp_orb(self, enemy):
+        if isinstance(enemy, SeaSnail):
+            amount, orb_type = 25, 3
+        elif isinstance(enemy, MantisShrimp):
+            amount, orb_type = 20, 2
+        elif isinstance(enemy, Starfish):
+            amount, orb_type = 15, 2
+        else:
+            amount, orb_type = 10, 1
+        ExpOrb(enemy.rect.center, (self.all_sprites, self.exp_sprites), self.player, amount, orb_type)
+
+    def draw_exp_bar(self):
+        x, y, w, h = 20, 52, 200, 14
+        ratio = self.player.exp / self.player.exp_to_next
+        pygame.draw.rect(self.display_surface, (50, 50, 50), (x, y, w, h))
+        pygame.draw.rect(self.display_surface, (80, 200, 255), (x, y, int(w * ratio), h))
+        pygame.draw.rect(self.display_surface, 'white', (x, y, w, h), 2)
+
+        lvl_text = pygame.font.Font(None, 26).render(f"LVL {self.player.level}", True, 'white')
+        self.display_surface.blit(lvl_text, (x + w + 10, y - 3))
 
     def draw_timer(self):
         elapsed_sec = (pygame.time.get_ticks() - self.start_time) // 1000
@@ -168,7 +201,8 @@ class Game:
             else:
                 self.player.state = 'down' if difference.y > 0 else 'up'
             start = self.player.rect.center + offset
-            Bullet(start, difference.normalize(), (self.all_sprites, self.bullet_sprites))
+            bullet = Bullet(start, difference.normalize(), (self.all_sprites, self.bullet_sprites))
+            bullet.damage = self.player.bullet_damage
             self.can_shoot = False
             self.shoot_time = pygame.time.get_ticks()
             

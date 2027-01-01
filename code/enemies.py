@@ -59,15 +59,13 @@ class Enemy(pygame.sprite.Sprite):
         pass
 
     def animate(self, dt):
-        if self.direction.x != 0:
-            self.state = 'right' if self.direction.x > 0 else 'left'
-        elif self.direction.y != 0:
-            self.state = 'down' if self.direction.y > 0 else 'up'
-
         if self.direction.length() > 0:
-            self.frame_index += 8 * dt
-        else:
-            self.frame_index = 0
+            if abs(self.direction.x) >= abs(self.direction.y):
+                self.state = 'right' if self.direction.x > 0 else 'left'
+            else:
+                self.state = 'down' if self.direction.y > 0 else 'up'
+
+        self.frame_index += 10 * dt
         self.image = self.frames[self.state][int(self.frame_index) % len(self.frames[self.state])]
 
         if self.hit_timer > 0 and pygame.time.get_ticks() - self.hit_timer < self.hit_duration:

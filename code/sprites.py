@@ -32,5 +32,26 @@ class Bullet(pygame.sprite.Sprite):
         self.lifetime -= dt
         if self.lifetime <= 0:
             self.kill()       # remove the bullet
+
+
+class ExpOrb(pygame.sprite.Sprite):
+    def __init__(self, pos, groups, player, amount=10, orb_type=1):
+        super().__init__(groups)
+        self.player = player
+        self.amount = amount
+        image = pygame.image.load(join('images', 'Exp', f'exp_orb{orb_type}.png')).convert_alpha()
+        self.image = pygame.transform.scale(image, (32, 32))
+        self.rect = self.image.get_frect(center=pos)
+        self.pickup_range = 120
+        self.speed = 320
+
+    def update(self, dt):
+        diff = pygame.Vector2(self.player.rect.center) - pygame.Vector2(self.rect.center)
+        dist = diff.length()
+        if dist < 24:
+            self.player.gain_exp(self.amount)
+            self.kill()
+        elif dist < self.pickup_range and dist > 0:
+            self.rect.center += diff.normalize() * self.speed * dt
         
      
