@@ -27,6 +27,7 @@ class Menu:
         center_x = window_width // 2
         self.play_rect = pygame.Rect(center_x - btn_w // 2, 340, btn_w, btn_h)
         self.quit_rect = pygame.Rect(center_x - btn_w // 2, 435, btn_w, btn_h)
+        self.high_score = self.load_high_score()
 
         # Simple floating bubbles
         self.bubbles = [
@@ -68,7 +69,18 @@ class Menu:
         self.draw_button(self.play_rect, "PLAY", self.play_rect.collidepoint(mouse_pos))
         self.draw_button(self.quit_rect, "QUIT", self.quit_rect.collidepoint(mouse_pos))
 
+        # High score
+        hs_text = self.button_font.render(f"HIGH SCORE: {self.high_score}", True, self.text_color)
+        self.display_surface.blit(hs_text, hs_text.get_rect(center=(window_width // 2, 550)))
+
         pygame.display.update()
+
+    def load_high_score(self):
+        try:
+            with open('highscore.txt', 'r') as f:
+                return int(f.read().strip())
+        except (FileNotFoundError, ValueError):
+            return 0
 
     def run(self):
         while True:

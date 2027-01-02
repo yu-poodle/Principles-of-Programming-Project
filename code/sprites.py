@@ -33,7 +33,6 @@ class Bullet(pygame.sprite.Sprite):
         if self.lifetime <= 0:
             self.kill()       # remove the bullet
 
-
 class ExpOrb(pygame.sprite.Sprite):
     def __init__(self, pos, groups, player, amount=10, orb_type=1):
         super().__init__(groups)

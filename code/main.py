@@ -41,6 +41,8 @@ class Game:
         self.enemy_types = [SeaLice, SeaSnail, MantisShrimp, Starfish]
         self.font = pygame.font.Font(None, 40)
         self.last_hit_time = 0
+        self.score = 0
+        self.high_score = self.load_high_score()
 
         # pause
         self.paused = False
@@ -76,10 +78,17 @@ class Game:
                 self.check_collisions()
                 if self.player.pending_powerup:
                     self.player.pending_powerup = False
+                    pause_start = pygame.time.get_ticks()
                     if PowerUpScreen(self.display_surface).run(self.player, self) == 'quit':
                         return 'quit'
+                    paused_ms = pygame.time.get_ticks() - pause_start
+                    self.start_time += paused_ms
+                    self.spawn_timer += paused_ms
                     self.last_hit_time = pygame.time.get_ticks()
+                    self.clock.tick(60)
                 if self.player.hp <= 0:
+                    if self.score > self.high_score:
+                        self.save_high_score(self.score)
                     return 'dead'
             
             
@@ -89,6 +98,7 @@ class Game:
             self.draw_health_bar()
             self.draw_exp_bar()
             self.draw_timer()
+            self.draw_score()
             self.draw_pause_button()
             pygame.display.update()
         
@@ -108,10 +118,14 @@ class Game:
     def spawn_enemies(self):
         now = pygame.time.get_ticks()
         elapsed = now - self.start_time
+        minutes = elapsed / (60 * 1000)
 
-        if now - self.spawn_timer >= self.spawn_interval:
+        # Spawn faster over time: 2000ms down to 450ms floor
+        current_interval = max(450, int(self.spawn_interval - minutes * 300))
+
+        if now - self.spawn_timer >= current_interval:
             self.spawn_timer = now
-            unlocked = min(1 + elapsed // (60 * 1000), len(self.enemy_types))
+            unlocked = min(1 + int(minutes), len(self.enemy_types))
             enemy_class = choice(self.enemy_types[:unlocked])
 
             side = choice(['left', 'right', 'top', 'bottom'])
@@ -125,7 +139,11 @@ class Game:
             else:
                 pos = (px + randint(-window_width // 2, window_width // 2), py + window_height // 2 + 40)
 
-            enemy_class(pos, (self.all_sprites, self.enemy_sprites), self.player)
+            enemy = enemy_class(pos, (self.all_sprites, self.enemy_sprites), self.player)
+            # Scale enemy HP and speed with elapsed time
+            enemy.max_hp = int(enemy.max_hp * (1 + minutes * 0.2))
+            enemy.hp = enemy.max_hp
+            enemy.speed = int(enemy.speed * min(1.5, 1 + minutes * 0.05))
 
     def check_collisions(self):
         for bullet in self.bullet_sprites:
@@ -139,9 +157,11 @@ class Game:
 
         now = pygame.time.get_ticks()
         if now - self.last_hit_time >= 1000:
+            minutes = (now - self.start_time) / (60 * 1000)
+            damage = min(30, 10 + int(minutes * 2))
             for enemy in self.enemy_sprites:
                 if self.player.hitbox_rect.colliderect(enemy.hitbox_rect):
-                    self.player.take_damage(10)
+                    self.player.take_damage(damage)
                     self.last_hit_time = now
                     break
 
@@ -154,7 +174,25 @@ class Game:
             amount, orb_type = 15, 2
         else:
             amount, orb_type = 10, 1
+        if getattr(enemy, 'is_evolved', False):
+            amount = amount * 4 + 10
+        self.score += amount
         ExpOrb(enemy.rect.center, (self.all_sprites, self.exp_sprites), self.player, amount, orb_type)
+
+    def load_high_score(self):
+        try:
+            with open('highscore.txt', 'r') as f:
+                return int(f.read().strip())
+        except (FileNotFoundError, ValueError):
+            return 0
+
+    def save_high_score(self, score):
+        with open('highscore.txt', 'w') as f:
+            f.write(str(score))
+
+    def draw_score(self):
+        text = pygame.font.Font(None, 32).render(f"SCORE: {self.score}", True, 'white')
+        self.display_surface.blit(text, text.get_rect(center=(window_width // 2, 62)))
 
     def draw_exp_bar(self):
         x, y, w, h = 20, 52, 200, 14

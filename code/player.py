@@ -22,7 +22,6 @@ class Player(pygame.sprite.Sprite):
         #exp & level
         self.exp = 0
         self.level = 1
-        self.max_level = 15
         self.exp_to_next = 50
         self.bullet_damage = 15
         self.pending_powerup = False
@@ -33,17 +32,12 @@ class Player(pygame.sprite.Sprite):
             self.hp = 0
 
     def gain_exp(self, amount):
-        if self.level >= self.max_level:
-            return
         self.exp += amount
-        while self.exp >= self.exp_to_next and self.level < self.max_level:
+        while self.exp >= self.exp_to_next:
             self.exp -= self.exp_to_next
             self.level += 1
-            self.exp_to_next = int(self.exp_to_next * 1.25) + 20
-            if self.level in (5, 10, 15):
-                self.pending_powerup = True
-        if self.level >= self.max_level:
-            self.exp = self.exp_to_next
+            self.exp_to_next = int(self.exp_to_next * 1.2) + 15
+            self.pending_powerup = True
 
     def load_images(self):
         sheet = pygame.image.load('images/player/Movement.png').convert_alpha()
